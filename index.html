@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06050c">
+<script>if (location.protocol !== 'file:') document.write('<link rel="manifest" href="manifest.webmanifest">');</script>
+<link rel="icon" href="icons/icon-192.png">
+<title>Drum Chart Hero PC</title>
+<meta name="application-name" content="Drum Chart Hero PC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06050c; --panel:#120f22; --panel2:#1a1630; --line:rgba(255,255,255,.09); --text:#f4f2ff; --muted:#a29cc2;
+  --red:#ff2b3a; --yellow:#ffd21a; --blue:#1f8fff; --green:#22d34a; --orange:#ff8c00; --accent:#7fe3ff;
+  --side:clamp(250px, 21vw, 400px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;overflow:hidden;font-size:14px}
+body{background:radial-gradient(1400px 800px at 50% -15%, #1b1440 0%, transparent 60%), var(--bg)}
+.stage{position:relative;width:100vw;height:100vh;overflow:hidden}
+.screen{position:absolute;inset:0;display:none}
+.screen.active{display:flex}
+button,select,input{font:inherit;color:inherit}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 13px;cursor:pointer;font-weight:600;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .15s,border-color .15s;text-decoration:none;color:inherit;white-space:nowrap}
+.btn:hover{background:#241e42;border-color:rgba(255,255,255,.2)}
+.btn.primary{background:linear-gradient(180deg,#ff9a1f,#ff6a00);border-color:#ffb35c;color:#1a0d00}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.icon{padding:7px 10px}
+.btn.on{background:#2c2550;border-color:rgba(127,227,255,.45)}
+h1,h2,h3{font-family:Oxanium,Inter,sans-serif;margin:0}
+.muted{color:var(--muted)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+kbd{background:#2a2448;border:1px solid rgba(255,255,255,.2);border-bottom-width:3px;border-radius:6px;padding:0 6px;font-family:ui-monospace,monospace;font-size:.86em}
+
+/* ================= LIBRARY ================= */
+#lib{flex-direction:column}
+.topbar{display:flex;align-items:center;gap:22px;padding:14px 26px;border-bottom:1px solid var(--line);background:rgba(10,8,22,.55);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:none}
+.brand .logo{width:44px;height:44px;display:block}
+.brand h1{font-size:21px;letter-spacing:.03em}
+.brand h1 span{color:var(--orange);font-size:.7em;letter-spacing:.12em;margin-left:6px;vertical-align:2px}
+.brand p{margin:2px 0 0;font-size:12px}
+.search{flex:1 1 260px;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;outline:none}
+.search:focus{border-color:rgba(127,227,255,.45)}
+.libbar{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.libbody{flex:1;display:flex;min-height:0}
+.libside{width:var(--side);flex:none;border-right:1px solid var(--line);padding:18px 14px;overflow:auto;display:flex;flex-direction:column}
+.plbar{display:flex;flex-direction:column;gap:4px}
+.chip{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
+.chip:hover{background:var(--panel)}
+.chip.on{background:#2c2550;border-color:rgba(127,227,255,.35);color:var(--text)}
+.chip.add{border:1px dashed rgba(127,227,255,.35);color:var(--accent);justify-content:center;margin-top:8px}
+.chip small{opacity:.6;font-weight:500}
+.storage{font-size:12.5px;color:var(--muted);margin-top:auto;padding:14px 4px 0;min-height:1em;overflow-wrap:anywhere}
+.storage b{color:var(--text)}
+.libhelp{font-size:12px;color:var(--muted);line-height:1.6;padding:16px 4px 0}
+.libmain{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px 26px 0}
+.plhead{display:none;align-items:center;gap:10px;margin:0 0 14px}
+.plhead.on{display:flex}
+.plhead h3{flex:1;min-width:0;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.songlist{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:14px;align-content:start;padding:6px 16px 30px 6px;margin-right:-12px}
+.song{display:flex;gap:18px;align-items:center;padding:14px;border-radius:16px;background:var(--panel);border:2px solid var(--line);cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s;min-width:0;outline:none}
+.song:hover{border-color:rgba(127,227,255,.45);transform:translateY(-1px)}
+.song:focus,.song:focus-visible{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,140,0,.45),0 10px 30px rgba(0,0,0,.4);transform:scale(1.015)}
+.song.sel{background:#241d40;border-color:rgba(127,227,255,.55)}
+.song img,.song .noart{width:124px;height:124px;border-radius:12px;object-fit:cover;background:#221d3d;flex:none}
+.song .meta{flex:1;min-width:0}
+.song .t{font-family:Oxanium,Inter,sans-serif;font-weight:800;font-size:25px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.song .a{font-size:19px;font-weight:600;color:#cfc9ea;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .tags{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center}
+.tag{font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.07);color:#cfc9ea}
+.tag.good{background:rgba(34,211,74,.15);color:#7dffa0}
+.tag.warn{background:rgba(255,210,26,.12);color:#ffe27a}
+.dots{display:inline-flex;gap:3px}.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)}.dots i.on{background:var(--orange)}
+.song input[type=checkbox]{width:20px;height:20px;accent-color:var(--orange);flex:none;cursor:pointer}
+.tag.rb3{background:rgba(127,227,255,.15);color:#9fe9ff}
+.song .charter{font-size:12.5px;color:var(--muted)}
+.libtools{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.libtools .seg{min-width:340px}
+.btn.danger{background:#3a1420;border-color:rgba(255,80,100,.45);color:#ffb3bf}.btn.danger:hover{background:#4d1828}
+.searchwrap{position:relative;flex:1 1 260px;max-width:520px;display:flex}
+.searchwrap .search{flex:1;max-width:none;padding-right:40px}
+.searchclear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.1);cursor:pointer;font-size:14px;color:var(--text)}
+.searchclear:hover{background:rgba(255,255,255,.2)}
+.findwrap{position:relative}
+.findmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:none;flex-direction:column;gap:4px;min-width:280px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.findmenu.on{display:flex}
+.findmenu a{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--text);outline:none}
+.findmenu a:hover,.findmenu a:focus{background:#2c2550}
+.findmenu a span{font-size:12.5px;color:var(--muted)}
+.song .del,.song .addpl{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:15px;line-height:1}
+.song .del{color:var(--muted)}.song .del:hover{color:#ff8a8a;border-color:rgba(255,80,80,.4)}
+.song .addpl{color:var(--accent)}.song .addpl:hover{border-color:rgba(127,227,255,.5)}
+.empty{grid-column:1/-1;padding:60px 20px;text-align:center;color:var(--muted);font-size:15px;line-height:1.6}
+.empty b{color:var(--text)}
+#lib.dropping::after{content:'Drop songs (.zip, .sng or Rock Band files) to add them to your Songs folder';position:absolute;inset:14px;border:3px dashed rgba(127,227,255,.6);border-radius:20px;
+  background:rgba(6,5,12,.82);display:grid;place-items:center;font:700 22px Oxanium,Inter,sans-serif;color:var(--accent);z-index:20;pointer-events:none}
+
+/* ================= PLAYER ================= */
+#player{display:none}
+#player.active{display:block}
+#player canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dim #hw{cursor:none}
+.paused #hw{cursor:grab}
+.dragging #hw{cursor:grabbing}
+.annot-ed{position:absolute;z-index:4;width:290px;display:none;flex-direction:column;gap:8px;padding:12px;border-radius:14px;
+  background:rgba(26,19,6,.96);border:1px solid rgba(255,190,70,.6);box-shadow:0 14px 50px rgba(0,0,0,.6)}
+.annot-ed.on{display:flex}
+.annot-ed .ae-where{font-family:Oxanium,system-ui,sans-serif;font-weight:700;font-size:13px;letter-spacing:.06em;color:#ffcf73}
+.annot-ed .textin{background:rgba(0,0,0,.35);border-color:rgba(255,190,70,.35)}
+.annot-ed .textin:focus{border-color:rgba(255,190,70,.8)}
+.annot-ed .row .btn{padding:6px 11px;font-size:13px}
+.seekticks i.n{background:#ffb84a;width:3px;height:140%;top:-20%}
+.seclist.notelist{flex:0 1 auto;max-height:24vh;min-height:0}
+.secitem.note{align-items:baseline}
+.secitem.note small{flex:none;color:#ffcf73;opacity:.9;font-weight:700}
+.secitem.note span{color:var(--text);font-weight:500}
+.panel{position:absolute;top:0;bottom:0;width:var(--side);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto;z-index:2;
+  background:linear-gradient(180deg,rgba(14,11,28,.80),rgba(8,6,18,.88));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:opacity .4s, transform .3s}
+.panel.left{left:0;border-right:1px solid var(--line)}
+.panel.right{right:0;border-left:1px solid var(--line)}
+.dim .panel{opacity:.22}
+.dim .panel:hover{opacity:1}
+.focus .panel.left{transform:translateX(-100%);opacity:0;pointer-events:none}
+.focus .panel.right{transform:translateX(100%);opacity:0;pointer-events:none}
+.unfocus{position:absolute;top:14px;right:14px;z-index:3;display:none;transition:opacity .4s}
+.focus .unfocus{display:inline-flex}
+.dim .unfocus{opacity:0}
+.row{display:flex;align-items:center;gap:8px}
+.cover{width:100%;max-width:min(100%,32vh);aspect-ratio:1;border-radius:12px;overflow:hidden;background:#221d3d;flex:none;align-self:center;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.ptitle h2{font-size:clamp(17px,1.5vw,24px);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ptitle .pa{font-size:14px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptitle .pc{font-size:12px;color:var(--muted);opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nowsec{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-family:Oxanium,system-ui,sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;padding:4px 11px;border-radius:99px;background:rgba(120,220,255,.16);color:#aaebff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill:empty{display:none}
+.difflbl{font-weight:800;font-size:11px;letter-spacing:.1em;color:rgba(255,255,255,.5)}
+.spacer{flex:1}
+.transport{display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:12px}
+.play{width:54px;height:54px;border-radius:50%;background:#fff;color:#000;border:0;display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .1s}
+.play:hover{transform:scale(1.05)}
+.play svg{width:22px;height:22px}
+.time{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;margin-left:auto;text-align:right}
+.time small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.seekwrap{position:relative}
+.seekticks{position:absolute;left:8px;right:8px;top:50%;height:12px;transform:translateY(-50%);pointer-events:none}
+.seekticks i{position:absolute;top:0;width:2px;height:100%;background:rgba(120,220,255,.55);border-radius:1px}
+.seek{width:100%;position:relative}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:22px;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:rgba(255,255,255,.18)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;margin-top:-5.5px;box-shadow:0 0 0 3px rgba(255,140,0,.45)}
+input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:rgba(255,255,255,.18)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 3px rgba(255,140,0,.45)}
+input[type=range]:disabled{opacity:.35;cursor:not-allowed}
+.mixbox{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+.mixbox label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted)}
+.mixbox input{width:100%}
+.mixbox.disabled{opacity:.45}
+.mixbox.disabled label span:last-child{color:#ffe27a}
+.qfield{display:flex;flex-direction:column;gap:4px}
+.qfield>label{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--muted)}
+.qfield>label b{color:var(--text)}
+.seclist{flex:1 1 120px;min-height:90px;overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -6px;padding:0 6px}
+.secitem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:6px 9px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
+.secitem:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.secitem.on{background:rgba(120,220,255,.14);color:#cdf3ff}
+.secitem span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.secitem small{font-variant-numeric:tabular-nums;opacity:.65;font-weight:500}
+.outreport:empty{display:none}.outreport{background:rgba(127,227,255,.07);border:1px solid rgba(127,227,255,.2);border-radius:10px;padding:8px 11px;color:var(--text)}
+.outreport.bad{background:rgba(255,210,26,.08);border-color:rgba(255,210,26,.3);color:#ffe9a3}
+.bkstat{font-size:12px;color:#9fe6b4;font-weight:600}.bkstat:empty{display:none}.bkstat.warn{color:#ffe27a}
+.seg button:disabled{opacity:.3;cursor:not-allowed}
+.secnone{color:var(--muted);font-size:12.5px;padding:4px 2px}
+.keys{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;flex:none}
+.keys summary{cursor:pointer;font-weight:600;font-size:12.5px;list-style:none}
+.keys summary::-webkit-details-marker{display:none}
+.keys summary::before{content:'⌨  '}
+.keys summary:hover{color:var(--text)}
+.kgrid{display:grid;grid-template-columns:auto 1fr;column-gap:10px;line-height:2;margin-top:6px}
+.kgrid kbd{justify-self:start}
+@media (min-height:1000px){.keys summary{display:none}}
+.loading{position:absolute;inset:0;display:none;place-items:center;background:rgba(6,5,12,.85);z-index:5;text-align:center;font-size:16px}
+.loading.on{display:grid}
+.spinner{width:52px;height:52px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:var(--orange);animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.82);border:1px solid var(--line);padding:10px 22px;border-radius:99px;font-weight:700;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6;white-space:nowrap}
+.toast.on{opacity:1}
+
+/* ================= DIALOGS ================= */
+.sheet{position:absolute;inset:0;background:rgba(3,2,8,.66);display:none;align-items:center;justify-content:center;z-index:10;backdrop-filter:blur(3px)}
+.sheet.on{display:flex}
+.sheet .card{width:min(560px,92vw);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px 28px;box-shadow:0 30px 100px rgba(0,0,0,.6)}
+#settingsSheet .card{width:min(960px,94vw)}
+.sheet h2{font-size:22px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.field{margin-bottom:16px}
+.field>label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field>label b{color:var(--text)}
+.field input[type=range]{width:100%}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:7px 4px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:#2c2550;color:var(--text)}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 45%}
+.check{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:11px;cursor:pointer}
+.check input{width:17px;height:17px;accent-color:var(--orange)}
+.nudge{display:flex;align-items:center;gap:8px}
+.nudge output{flex:1;text-align:center;font-family:Oxanium,system-ui,sans-serif;font-size:20px;font-weight:700}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.sheet .card>.actions{position:sticky;bottom:-24px;margin:18px -28px -24px;padding:14px 28px;background:linear-gradient(0deg,var(--panel) 75%,rgba(18,15,34,0))}
+.note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 12px}
+.progress{height:8px;background:rgba(255,255,255,.1);border-radius:8px;overflow:hidden;margin:14px 0 10px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6a00,#ffd21a);transition:width .2s}
+.log{font-size:12px;color:var(--muted);max-height:200px;overflow:auto;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace}
+.exlist{display:flex;flex-direction:column;gap:8px}
+.exitem{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;transition:border-color .15s,background .15s}
+.exitem:hover:not(:disabled){border-color:rgba(127,227,255,.45);background:#221c3e}
+.exitem b{font-size:14px}
+.exitem span{font-size:12.5px;color:var(--muted)}
+.exitem:disabled{opacity:.45;cursor:not-allowed}
+.pllist{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;max-height:50vh;overflow:auto}
+.plrow{display:flex;align-items:center;gap:12px;padding:10px 13px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;font-weight:600;font-size:14px}
+.plrow input{width:18px;height:18px;accent-color:var(--orange);flex:none}
+.plrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plrow small{color:var(--muted);font-weight:500}
+.textin{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:14px;outline:none}
+.textin:focus{border-color:rgba(127,227,255,.45)}
+select.textin option{background:#1a1630;color:var(--text)}
+.newpl{display:flex;gap:8px}.newpl .textin{flex:1}
+.sec{font-family:Oxanium,system-ui,sans-serif;font-size:11.5px;letter-spacing:.14em;color:var(--accent);font-weight:700;margin:20px 0 10px;text-transform:uppercase}
+.col>.sec:first-child,.panel .sec:first-child{margin-top:0}
+.panel .sec{margin:6px 0 0}
+.switchrow{display:flex;align-items:center;gap:12px;margin-bottom:11px}
+.switchrow .check{margin:0;flex:none}
+.switchrow input[type=range]{flex:1}
+.switchrow output{min-width:46px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <!-- LIBRARY -->
+  <section class="screen active" id="lib">
+    <header class="topbar">
+      <div class="brand">
+        <img class="logo" src="icons/icon-192.png" alt="">
+        <div><h1>DRUM CHART HERO<span>PC</span></h1><p class="muted">Play-along charts for real drummers</p></div>
+      </div>
+      <div class="searchwrap"><input class="search" id="search" placeholder="Search songs, artists…  ( / )" autocomplete="off"><button class="searchclear" id="searchClear" title="Clear search" aria-label="Clear search" style="display:none">✕</button></div>
+      <div class="libbar">
+        <button class="btn" id="pickFolder">📁 Songs folder</button>
+        <button class="btn" id="reopenFolder" style="display:none">↻ Reopen last folder</button>
+        <button class="btn" id="rescanBtn" title="Look for new songs in the Songs folder" style="display:none">⟳ Rescan</button>
+        <button class="btn primary" id="importBtn">＋ Import</button>
+        <div class="findwrap"><button class="btn" id="findBtn" aria-haspopup="true">🎵 Find songs ▾</button>
+          <div class="findmenu" id="findMenu">
+            <a href="https://www.enchor.us/" target="_blank" rel="noopener"><b>Enchor</b><span>Clone Hero charts · .zip / .sng</span></a>
+            <a href="https://rhythmverse.co/" target="_blank" rel="noopener"><b>Rhythmverse</b><span>Rock Band &amp; Clone Hero customs</span></a>
+          </div></div>
+      </div>
+      <input type="file" id="importInput" multiple style="display:none">
+    </header>
+    <div class="libbody">
+      <aside class="libside">
+        <div class="sec" style="margin-top:0">Library</div>
+        <div class="plbar" id="plbar"></div>
+        <div class="libhelp"><b>Keyboard:</b> <kbd>← ↑ → ↓</kbd> pick a song · <kbd>Enter</kbd> open · <kbd>Space</kbd> tick · <kbd>/</kbd> search. In a song, <kbd>Space</kbd> plays and <kbd>Esc</kbd> comes back here.<br><br>To add songs, click <b>＋ Import</b> or drop files on this window: .zip, .sng or Rock Band 3 files (Rhythmverse). Each one is saved into your Songs folder. Songs you copy into that folder yourself show up on the next start or <b>⟳ Rescan</b>.</div>
+        <div class="storage" id="storageInfo"></div>
+      </aside>
+      <main class="libmain">
+        <div class="libtools">
+          <span class="muted" style="font-weight:600">Sort</span>
+          <div class="seg" id="libSort"><button data-v="added">Newest first</button><button data-v="artist">Artist</button><button data-v="title">Song title</button></div>
+          <span style="flex:1"></span>
+          <button class="btn" id="clearSel" style="display:none">✕ Clear selection</button>
+          <button class="btn" id="batchBtn" disabled>⬇ Export selected</button>
+          <button class="btn danger" id="deleteSel" style="display:none">🗑 Delete</button>
+        </div>
+        <div class="plhead" id="plhead"></div>
+        <div class="songlist" id="songlist"><div class="empty">Loading library…</div></div>
+      </main>
+    </div>
+  </section>
+
+  <!-- PLAYER -->
+  <section class="screen" id="player">
+    <canvas id="hw"></canvas>
+
+    <aside class="panel left" id="leftPanel">
+      <div class="row">
+        <button class="btn" id="backBtn" title="Library (Esc)">← Library</button>
+        <button class="btn" id="nextBtn" title="Next song in playlist" style="display:none;margin-left:auto">⏭ Next</button>
+      </div>
+      <div class="cover" id="pCover"><img id="pArt" alt=""></div>
+      <div class="ptitle"><h2 id="pTitle"></h2><div class="pa" id="pArtist"></div><div class="pc" id="pCharter"></div></div>
+      <div class="nowsec"><span class="pill" id="pSection"></span><span class="difflbl" id="pDiff"></span></div>
+      <div class="spacer"></div>
+      <div class="transport">
+        <div class="row">
+          <button class="play" id="playBtn" title="Play/Pause (Space)"></button>
+          <div class="time" id="timeLbl">0:00<small>/ 0:00</small></div>
+        </div>
+        <div class="seekwrap"><div class="seekticks" id="seekTicks"></div><input type="range" class="seek" id="seek" min="0" max="1000" value="0" step="1" aria-label="Seek"></div>
+        <div class="mixbox" id="mixbox">
+          <label><span>DRUMS IN MIX</span><span id="drumVal">100%</span></label>
+          <input type="range" id="drumVol" min="0" max="100" value="100" aria-label="Drums in mix">
+        </div>
+      </div>
+    </aside>
+
+    <aside class="panel right" id="rightPanel">
+      <div class="row">
+        <button class="btn" id="settingsBtn" title="Settings" style="flex:1">⚙ Settings</button>
+        <button class="btn icon" id="focusBtn" title="Hide side panels (H)">⤢</button>
+        <button class="btn icon" id="fsBtn" title="Full screen (F)">⛶</button>
+      </div>
+      <div class="sec">Difficulty</div>
+      <div class="seg wrap" id="qDiff"></div>
+      <div class="qfield"><label>Note speed <b id="qSpeedVal"></b></label><input type="range" id="qSpeed" min="0.8" max="3" step="0.05" aria-label="Note speed"></div>
+      <div class="qfield"><label>Highway width <b id="qWidthVal"></b></label><input type="range" id="qWidth" min="0.55" max="1.05" step="0.01" aria-label="Highway width"></div>
+      <label class="check" style="margin:0"><input type="checkbox" id="qMetro"> Metronome <kbd style="margin-left:auto">M</kbd></label>
+      <label class="check" style="margin:0"><input type="checkbox" id="qSpeak"> Read notes aloud <kbd style="margin-left:auto">R</kbd></label>
+      <div class="bkstat" id="bkStat"></div>
+      <button class="btn reconnectAudio" title="Use this if the sound stops">🔄 Reconnect audio</button>
+      <div class="sec">Your notes <span class="muted" id="noteCount" style="letter-spacing:0;font-family:Inter;font-weight:500"></span></div>
+      <div class="seclist notelist" id="noteList"></div>
+      <div class="sec">Sections <span class="muted" style="letter-spacing:0;font-family:Inter;font-weight:500;text-transform:none">· click to jump</span></div>
+      <div class="seclist" id="secList"></div>
+      <details class="keys"><summary>Keyboard shortcuts</summary><div class="kgrid">
+        <kbd>Space</kbd><span>Play / pause</span>
+        <kbd>← →</kbd><span>Seek 5 s</span>
+        <kbd>↑ ↓</kbd><span>Drums in mix ±10%</span>
+        <kbd>PgUp PgDn</kbd><span>Previous / next section</span>
+        <kbd>Drag</kbd><span>Scrub the highway (pauses)</span>
+        <kbd>Wheel , .</kbd><span>Step one beat (paused)</span>
+        <kbd>Click</kbd><span>Paused: add / edit a note</span>
+        <kbd>N</kbd><span>Note at the strike line</span>
+        <kbd>R</kbd><span>Read notes aloud on / off</span>
+        <kbd>[ ]</kbd><span>Nudge song sync 5 ms</span>
+        <kbd>Home</kbd><span>Restart (count-in)</span>
+        <kbd>H</kbd><span>Hide panels</span>
+        <kbd>F</kbd><span>Full screen</span>
+        <kbd>Esc</kbd><span>Library</span>
+      </div></details>
+    </aside>
+
+    <div class="annot-ed" id="annEd">
+      <div class="ae-where" id="aeWhere"></div>
+      <input class="textin" id="aeText" maxlength="120" placeholder="e.g. Splash, not crash" autocomplete="off">
+      <div class="row"><button class="btn" id="aeDel">🗑 Delete</button><span style="flex:1"></span><button class="btn" id="aeCancel">Cancel</button><button class="btn primary" id="aeSave">Add note</button></div>
+    </div>
+    <button class="btn unfocus" id="unfocusBtn" title="Show side panels (H)">⤡ Panels</button>
+    <div class="toast" id="toast"></div>
+    <div class="loading" id="loading"><div><div class="spinner"></div><div id="loadingText">Loading…</div></div></div>
+  </section>
+
+  <!-- IMPORT -->
+  <div class="sheet" id="importSheet"><div class="card">
+    <h2 id="imTitle">Importing…</h2>
+    <div class="progress"><i id="imBar"></i></div>
+    <p class="note" id="imStatus"></p>
+    <div class="log" id="imLog"></div>
+    <div class="actions"><button class="btn" id="imClose">Close</button><button class="btn primary" id="imOpen" style="display:none">Play it</button></div>
+  </div></div>
+
+  <!-- SONGS FOLDER (needed before importing) -->
+  <div class="sheet" id="folderSheet"><div class="card">
+    <h2 id="fdTitle">Choose your Songs folder</h2>
+    <p class="note" id="fdNote"></p>
+    <div class="actions"><button class="btn" id="fdCancel">Cancel</button><button class="btn primary" id="fdGo">📁 Choose Songs folder</button></div>
+  </div></div>
+
+  <!-- SETTINGS -->
+  <div class="sheet" id="settingsSheet"><div class="card">
+    <h2>Settings</h2>
+    <div class="cols">
+      <div class="col">
+        <div class="sec">Volume</div>
+        <div class="switchrow">
+          <span style="flex:none">🔊 Overall</span>
+          <input type="range" id="masterVol" min="0" max="150" step="1" aria-label="Overall volume">
+          <output id="masterVolOut">100%</output>
+        </div>
+        <p class="note">Everything you hear, including the metronome. Above 100% boosts past your device's normal level (softly limited so it won't crackle). Doesn't change exported files.</p>
+
+        <div class="sec">Metronome</div>
+        <div class="switchrow">
+          <label class="check"><input type="checkbox" id="optMetro"> Metronome</label>
+          <input type="range" id="metroVol" min="0" max="100" step="1" aria-label="Metronome volume">
+          <output id="metroVolOut">70%</output>
+        </div>
+        <label class="check"><input type="checkbox" id="optMetroAccent"> Accent the first beat of each bar</label>
+        <label class="check"><input type="checkbox" id="optFollowBand"> Follow the band when a chart's beat grid drifts (recommended)</label>
+        <p class="note" id="followBandInfo" style="margin:-4px 0 10px 27px"></p>
+
+        <div class="sec">Audio outputs</div>
+        <div class="field"><label>Main output: song, drums, metronome</label><select class="textin" id="outMain"></select></div>
+        <div class="field"><label>Drumless backing track (no drums, no metronome, no voice)</label>
+          <div class="seg" id="bkMode"><button data-v="off">Off</button><button data-v="channels">More jacks on main output</button><button data-v="device">Another output</button></div></div>
+        <div class="field" id="bkPairField"><label>Send it to <b id="bkChInfo"></b></label>
+          <div class="seg" id="bkPair"><button data-v="2">Outputs 3–4</button><button data-v="4">Outputs 5–6</button><button data-v="6">Outputs 7–8</button></div>
+          <p class="note" style="margin-top:8px">On a 5.1 / 7.1 sound card: 5–6 = <b>rear</b> (black jack), 7–8 = <b>side</b> (grey jack). Avoid 3–4 (center/sub): the sub side is often bass-only.</p>
+          <p class="note" id="bkStereoHelp" style="color:#ffe27a">Your main output is set up as stereo. In Windows: <b>Control Panel → Sound → Playback</b> → pick the sound card → <b>Configure</b> → <b>5.1</b> or <b>7.1 Surround</b>. Then reload this page.</p></div>
+        <div class="field" id="bkDevField"><label>Backing output device</label><select class="textin" id="bkDevice"></select>
+          <label style="margin-top:12px">Fine-tune sync (+ = backing later)</label>
+          <div class="nudge"><button class="btn icon" data-bkoff="-10">−10</button><button class="btn icon" data-bkoff="-1">−1</button><output id="bkOffOut">0 ms</output><button class="btn icon" data-bkoff="1">+1</button><button class="btn icon" data-bkoff="10">+10</button></div></div>
+        <div class="switchrow" id="bkLevelRow"><span style="flex:none">Backing level</span><input type="range" id="bkVol" min="0" max="100" step="1" aria-label="Backing level"><output id="bkVolOut">100%</output></div>
+        <div class="row" style="margin-bottom:6px"><button class="btn" id="findOutputs">🔎 Find audio outputs</button><span class="note" id="outStatus" style="margin:0"></span></div>
+        <p class="note" style="margin-top:2px">Chrome only lists your outputs after you allow <b>microphone</b> access. That's a Chrome privacy rule; the mic is opened for a moment and nothing is recorded.</p>
+        <p class="note outreport" id="outReport"></p>
+        <div class="field"><label>Audio buffer</label>
+          <div class="seg" id="audioBuffer"><button data-v="playback">Stable (recommended)</button><button data-v="balanced">Balanced</button><button data-v="interactive">Low latency</button></div>
+          <p class="note" style="margin-top:6px">Stable uses a bigger buffer: fewer crackles and dropouts with USB mixers. The highway stays in sync either way.</p></div>
+        <div class="row" style="margin-bottom:8px"><button class="btn reconnectAudio">🔄 Reconnect audio</button><span class="note" style="margin:0">If the sound ever stops. It also reconnects by itself when it notices a dropout.</span></div>
+        <div class="row" style="margin-bottom:4px"><span class="note" style="margin:0;flex:1">Audio log (kept between sessions)</span><button class="btn icon" id="copyAudioLog">📋 Copy</button><button class="btn icon" id="clearAudioLog">Clear</button></div>
+        <pre class="note" id="audioLog" style="white-space:pre-wrap;margin:0 0 8px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;max-height:160px;overflow:auto;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 8px"></pre>
+        <p class="note">Spoken notes always play on the Windows default output, so make that your in-ear output. If the backing jack also carries other sounds, turn off “Speaker fill” / room-correction effects for the sound card.</p>
+
+        <div class="sec">Chart</div>
+        <div class="field"><label>Difficulty</label><div class="seg" id="diffSeg"></div></div>
+        <div class="field"><label>Note speed <b id="speedVal"></b></label><input type="range" id="speed" min="0.8" max="3" step="0.05"></div>
+        <div class="field"><label>Highway width <b id="hwScaleVal"></b></label><input type="range" id="hwScale" min="0.55" max="1.05" step="0.01"></div>
+        <label class="check"><input type="checkbox" id="optLabels"> Show drum names under the highway (Snare, Kick, Floor…)</label>
+        <label class="check"><input type="checkbox" id="optMeasure"> Show measure numbers</label>
+        <label class="check"><input type="checkbox" id="optDoubleKick"> Include Expert+ double-kick notes</label>
+        <label class="check"><input type="checkbox" id="optDim"> Dim the side panels while playing</label>
+
+      </div>
+      <div class="col">
+        <div class="sec">Sync</div>
+        <div class="field"><label>System latency (this computer) <b id="latVal"></b></label>
+          <div class="nudge"><button class="btn icon" data-lat="-10">−10</button><button class="btn icon" data-lat="-1">−1</button><output id="latOut">0 ms</output><button class="btn icon" data-lat="1">+1</button><button class="btn icon" data-lat="10">+10</button></div>
+          <p class="note" style="margin-top:8px">Raise it if notes cross the line <b>before</b> you hear them; lower it if they cross <b>after</b>. Wired headphones are usually close to 0; Bluetooth often needs 150–250 ms. Turn the metronome on to check by ear.</p>
+        </div>
+        <div class="field"><label>Song sync offset (this song only) <b id="offVal"></b></label>
+          <div class="nudge"><button class="btn icon" data-off="-10">−10</button><button class="btn icon" data-off="-1">−1</button><output id="offOut">0 ms</output><button class="btn icon" data-off="1">+1</button><button class="btn icon" data-off="10">+10</button></div>
+          <p class="note" style="margin-top:8px">Positive = notes arrive later. Use this if one chart feels off but others are fine.</p>
+        </div>
+
+        <div class="sec">Export</div>
+        <div class="exlist">
+          <button class="exitem" id="exportBtn"><b>🎬 Video (MP4)</b><span>16:9 for a laptop or TV, or 9:16 for your phone, with audio</span></button>
+          <button class="exitem" data-wav="heard"><b>🎧 Audio as heard (WAV)</b><span id="wavHeardDesc">Your current drum volume, plus the metronome if it's on</span></button>
+          <button class="exitem" data-wav="clean"><b>🎵 Clean audio (WAV)</b><span>The original full mix, all tracks at 100%</span></button>
+          <button class="exitem" data-wav="nodrums"><b>🥁 Clean audio, no drums (WAV)</b><span id="wavNoDrumsDesc">Every track except the drum stem</span></button>
+        </div>
+        <p class="note" id="wavStatus" style="margin-top:8px;min-height:1.2em"></p>
+        <div class="sec">Your notes</div>
+        <div class="field"><label>Note text size <b id="noteScaleVal"></b></label><input type="range" id="noteScale" min="1" max="3" step="0.05"></div>
+        <label class="check"><input type="checkbox" id="optSpeak"> Read notes aloud while playing</label>
+        <div class="field"><label>Voice</label><div class="row"><select class="textin" id="speakVoice" style="flex:1;min-width:0;padding:8px 10px"></select><button class="btn" id="speakTest">▶ Test</button></div></div>
+        <div class="field"><label>Say it before the beat by <b id="speakLeadVal"></b></label><input type="range" id="speakLead" min="0" max="3" step="0.1"></div>
+        <div class="switchrow"><span style="flex:none">Voice volume</span><input type="range" id="speakVol" min="0" max="100" step="1" aria-label="Voice volume"><output id="speakVolOut">100%</output></div>
+        <div class="field"><label>Speaking speed <b id="speakRateVal"></b></label><input type="range" id="speakRate" min="0.7" max="1.8" step="0.05"></div>
+        <p class="note">Uses your computer's built-in voices, so it works offline. Voices marked “online” (e.g. Edge's Natural voices) sound better but need internet. Spoken notes are live only; they can't be recorded into exported videos.</p>
+      </div>
+    </div>
+    <div class="actions"><button class="btn primary" id="settingsClose">Done</button></div>
+  </div></div>
+
+  <!-- PLAYLISTS -->
+  <div class="sheet" id="addPlSheet"><div class="card">
+    <h2 id="addPlTitle">Add to playlist</h2>
+    <div class="pllist" id="addPlList"></div>
+    <div class="newpl"><input class="textin" id="addPlNew" placeholder="New playlist name" maxlength="60" autocomplete="off"><button class="btn" id="addPlCreate">＋ Create</button></div>
+    <div class="actions"><button class="btn primary" id="addPlDone">Done</button></div>
+  </div></div>
+  <div class="sheet" id="nameSheet"><div class="card">
+    <h2 id="nameTitle">New playlist</h2>
+    <input class="textin" id="nameInput" placeholder="Playlist name" maxlength="60" autocomplete="off">
+    <div class="actions"><button class="btn" id="nameCancel">Cancel</button><button class="btn primary" id="nameSave">Save</button></div>
+  </div></div>
+
+  <!-- VIDEO EXPORT -->
+  <div class="sheet" id="exportSheet"><div class="card">
+    <h2 id="exportTitle">Export video</h2>
+    <p class="note" id="exportNote">Renders an MP4 (H.264 + AAC) faster than real time. Keep this tab open while it works.</p>
+    <div class="field"><label>Drums in the mix <b id="exDrumVal"></b></label><input type="range" id="exDrum" min="0" max="100"></div>
+    <div class="field"><label>Format</label><div class="seg wrap" id="exRes">
+      <button data-v="1080L">16:9 · 1920 × 1080</button><button data-v="720L">16:9 · 1280 × 720</button>
+      <button data-v="1080P">9:16 · 1080 × 1920</button><button data-v="720P">9:16 · 720 × 1280</button></div></div>
+    <div class="field"><label>Frame rate</label><div class="seg" id="exFps"><button data-v="60">60 fps</button><button data-v="30">30 fps</button></div></div>
+    <div class="field" id="exDiffField"><label>Difficulty</label><div class="seg" id="exDiff"></div></div>
+    <label class="check"><input type="checkbox" id="exNotes" checked> Show my notes in the video</label>
+    <label class="check" id="exSkipWrap"><input type="checkbox" id="exSkip" checked> Skip songs already exported in that folder</label>
+    <div id="exProgressWrap" style="display:none"><div class="progress"><i id="exBar"></i></div><div class="log" id="exLog"></div></div>
+    <div class="actions"><button class="btn" id="exCancel">Cancel</button><button class="btn primary" id="exGo">Choose where to save…</button></div>
+  </div></div>
+
+</div>
+
+<script src="js/midi.js?v=18"></script>
+<script src="js/chart.js?v=18"></script>
+<script src="js/audio.js?v=18"></script>
+<script src="js/renderer.js?v=18"></script>
+<script src="js/mp4mux.js?v=18"></script>
+<script src="js/exporter.js?v=18"></script>
+<script src="js/rb3.js?v=18"></script>
+<script src="js/beats.js?v=18"></script>
+<script src="js/library.js?v=18"></script>
+<script src="js/importer.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
+</body>
+</html>
