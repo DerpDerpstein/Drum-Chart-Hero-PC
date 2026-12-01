@@ -8,6 +8,9 @@ A drum play-along app for laptops and desktops (16:9). It runs in Chrome or Edge
   - **Right:** ⚙ Settings, hide-panels and full-screen buttons, difficulty, note speed, highway width, metronome, a clickable **Sections** list, and keyboard shortcuts.
 - While a song plays, the side panels fade back. Move the mouse to bring them up.
 - Press **H** to hide the panels completely. The highway then draws its own song info and progress bar, the same view a 16:9 video export uses.
+<img width="1125" height="626" alt="image" src="https://github.com/user-attachments/assets/bb3ae249-3920-44ce-b735-3ed0bdff9619" />
+<img width="1119" height="620" alt="image" src="https://github.com/user-attachments/assets/b9eabeae-0af3-4d72-8658-347fc6233f7f" />
+
 
 ## Opening it (recommended: the launcher)
 Double-click **Start Drum Chart Hero.bat**. It starts a tiny local web server (built into Windows; nothing to install) and opens the app at **http://localhost:47615/**. Keep the small black window open while you play; close it when you're done.
