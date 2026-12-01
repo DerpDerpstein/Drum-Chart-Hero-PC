@@ -1,5 +1,5 @@
 # Drum Chart Hero PC
-
+**QUICK DOWNLOAD** Click the green code button, then click download as zip -  unzip and open the bat file to launch it**
 A drum play-along app for laptops and desktops (16:9). It runs in Chrome or Edge, with nothing to install and no account. Your songs stay in a folder on your own computer. Features: Clone Hero / Rock Band song folders, `.zip`/`.sng` import, playlists, metronome, sync settings, WAV export and MP4 export. The layout is built for a wide screen:
 
 - **The note highway is as tall as the screen allows.** It runs from the top edge down to a strike line placed just above the kick bar and drum names.
