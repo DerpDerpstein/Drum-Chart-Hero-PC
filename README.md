@@ -8,7 +8,9 @@ A drum play-along app for laptops and desktops (16:9). It runs in Chrome or Edge
   - **Left:** back to library, album art, title/artist/charter, current section, play/pause, seek bar (with section ticks), drums-in-mix slider, ⏭ Next (in playlists).
   - **Right:** ⚙ Settings, hide-panels and full-screen buttons, difficulty, note speed, highway width, metronome, a clickable **Sections** list, and keyboard shortcuts.
 - While a song plays, the side panels fade back. Move the mouse to bring them up.
-- Press **H** to hide the panels completely. The highway then draws its own song info and progress bar, the same view a 16:9 video export uses.
+- Songs open with the panels hidden, so the highway gets the whole screen. Press **H** to show or hide them. With panels hidden the highway draws its own song info and progress bar (the same view a 16:9 video export uses), and the top right has **← Library**, **⛶ Full screen** and **⤡ Panels** buttons.
+- **4-lane Rock Band Pro highway** by default: 5-lane (Guitar Hero style) charts are folded onto 4 lanes (orange cymbal becomes green cymbal; only the kick is orange). Settings has a checkbox to show them with 5 lanes instead.
+- Dark carbon theme, with a brushed-stripe wallpaper behind the library.
 <img width="1125" height="626" alt="image" src="https://github.com/user-attachments/assets/bb3ae249-3920-44ce-b735-3ed0bdff9619" />
 <img width="1119" height="620" alt="image" src="https://github.com/user-attachments/assets/b9eabeae-0af3-4d72-8658-347fc6233f7f" />
 
@@ -50,14 +52,15 @@ If you open both the phone and PC versions from files on the same PC in the same
 | Home | Back to the start (3 s count-in) |
 | M | Metronome on / off |
 | H | Hide / show the side panels |
-| F | Full screen |
+| F | Full screen (library or player) |
+| Backspace | Back to Library (also works in full screen; ignored while typing a note) |
 | Drag highway | Scrub (pauses) |
 | Wheel or , / . | Step one beat (paused) |
 | Click the highway (paused) | Add / edit a note at that beat |
 | Click / drag the bottom bar (panels hidden) | Jump / scrub through the song |
 | N | Add a note at the strike line |
 | R | Read notes aloud on / off |
-| Esc | Close the note box, or back to Library |
+| Esc | Close the note box, leave full screen, or back to Library |
 | Ctrl+F (library) | Search |
 
 ## Your notes on the chart
@@ -106,7 +109,7 @@ While you hear the normal mix (song + drums at your level + metronome + spoken n
 ## Settings (⚙ in the player)
 - **Overall volume** 0–150% (soft-limited above 100%; doesn't affect exports).
 - **Metronome**: on/off, volume, accent on beat 1. Follows the chart's tempo map and counts you in.
-- **Difficulty**, **note speed**, **highway width** (as a % of screen height; it never goes under the side panels), drum names, measure numbers, Expert+ double kick, and whether panels dim while playing.
+- **Difficulty**, **note speed**, **highway width** (as a % of screen height; it never goes under the side panels), drum names, measure numbers, Expert+ double kick, whether panels dim while playing, and whether 5-lane charts keep 5 lanes.
 - **System latency** (this computer) and **song sync offset** (this song): if notes cross the line before you hear them, raise it; if after, lower it.
 
 ## Exporting
@@ -115,6 +118,10 @@ In the player, **⚙ Settings → Export**:
 - **Audio as heard / Clean audio / Clean audio, no drums (WAV)**: same as the phone version.
 
 In the library, tick songs and use **⬇ Export selected** to batch-export into one folder. It skips files that already exist, and the format you pick applies to the whole batch.
+
+## Library
+- Sort by **Newest**, **Artist**, **Title**, **Difficulty** (drum difficulty, easiest first) or **Drum stem** (songs with a separate drum track first, then full-mix-only songs).
+- **⛶ Full screen** in the top bar, or press **F**. Arrow keys, Enter and Space pick songs; **/** searches.
 
 ## Playlists
 The left column of the library lists **All songs** and your playlists. Use **＋ New playlist** to make one, and **＋** on a song to add it. Inside a playlist, **−** removes a song from that playlist only. **⏭ Next** in the player moves through the playlist.

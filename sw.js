@@ -1,6 +1,6 @@
 /* Drum Chart Hero PC service worker: offline app shell (only clears its own dhpc-* caches, so it can share a site with the phone version) */
-const VERSION = 'dhpc-v3';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
+const VERSION = 'dhpc-v6';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'img/library-bg.jpg',
   'js/midi.js', 'js/chart.js', 'js/audio.js', 'js/renderer.js', 'js/mp4mux.js', 'js/exporter.js',
   'js/rb3.js', 'js/beats.js', 'js/library.js', 'js/importer.js', 'js/app.js'];
 

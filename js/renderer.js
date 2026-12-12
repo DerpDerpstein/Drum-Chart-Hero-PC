@@ -40,6 +40,37 @@
     rr(x, pad + 3, pad + 3, w - 6, h - 6, (h - 6) / 2); x.stroke();
     return c;
   }
+  /* 5-lane (Guitar Hero style) -> 4-lane Pro (Rock Band style), the usual mapping:
+     red -> red tom, yellow -> yellow cymbal, blue -> blue tom, orange -> green cymbal, green -> green (floor) tom.
+     When orange and green land together, the orange cymbal moves to blue (or yellow) so neither is lost. Cached per chart+difficulty. */
+  function fourLane(ch, diff) {
+    const cache = ch._four || (ch._four = {});
+    if (cache[diff]) return cache[diff];
+    const list = ch.difficulties[diff] || [];
+    const byTick = new Map();
+    for (const n of list) { if (n.lane < 0) continue; const k = n.tick != null ? n.tick : n.time; (byTick.get(k) || byTick.set(k, []).get(k)).push(n); }
+    const out = [];
+    for (const n of list) {
+      if (n.lane < 0) { out.push(n); continue; }
+      const m = Object.assign({}, n);
+      if (n.lane === 0) { m.lane = 0; m.kind = 'tom'; }
+      else if (n.lane === 1) { m.lane = 1; m.kind = 'cymbal'; }
+      else if (n.lane === 2) { m.lane = 2; m.kind = 'tom'; }
+      else if (n.lane === 4) { m.lane = 3; m.kind = 'tom'; }
+      else if (n.lane === 3) {
+        m.kind = 'cymbal'; m.lane = 3;
+        const same = byTick.get(n.tick != null ? n.tick : n.time) || [];
+        const has = (l) => same.some((x) => x.lane === l);
+        if (has(4)) m.lane = !has(2) ? 2 : (!has(1) ? 1 : -2);
+        if (m.lane === -2) continue; // all four pads already hit: drop the extra cymbal
+      }
+      out.push(m);
+    }
+    const map = [0, 1, 2, 3, 3];
+    const rolls = ((ch.rolls && ch.rolls[diff]) || []).map((r) => Object.assign({}, r, { lanes: [...new Set(r.lanes.map((l) => map[l]))] }));
+    return (cache[diff] = { notes: out, rolls });
+  }
+
   function cymbalSprite(col, accent) {
     const c = mkCanvas(SW, SH), x = c.getContext('2d');
     const path = (k) => { // pointed "lens" cymbal shape, inset by k
@@ -90,10 +121,12 @@
     setSong(song) {
       this.song = song;
       const ch = song.chart;
-      this.laneNames = ch.lanes === 5 ? LANES5 : LANES4;
-      this.laneLabels = ch.lanes === 5 ? LABELS5 : (ch.pro ? LABELS4 : LABELS4_BASIC);
-      this.notes = (ch.difficulties[song.diff] || []).filter((n) => !(n.doubleKick && song.noDoubleKick));
-      this.rolls = (ch.rolls && ch.rolls[song.diff]) || [];
+      const five = ch.lanes === 5 && song.fiveLane === true; // 5-lane charts fold onto the 4-lane Rock Band highway unless asked not to
+      this.laneNames = five ? LANES5 : LANES4;
+      this.laneLabels = five ? LABELS5 : (ch.pro ? LABELS4 : LABELS4_BASIC);
+      const src = ch.lanes === 5 && !five ? fourLane(ch, song.diff) : { notes: ch.difficulties[song.diff] || [], rolls: (ch.rolls && ch.rolls[song.diff]) || [] };
+      this.notes = src.notes.filter((n) => !(n.doubleKick && song.noDoubleKick));
+      this.rolls = src.rolls;
       this.setAnnotations(song.annotations || []);
       this.bgArt = null;
       if (song.art) {
@@ -174,7 +207,7 @@
       // background
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0d0a1c'); bg.addColorStop(1, '#05040a');
+      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0c0d0e'); bg.addColorStop(1, '#050505');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
       if (this.bgArt) { ctx.globalAlpha = 0.9; ctx.drawImage(this.bgArt, 0, 0, W, H); ctx.globalAlpha = 1; }
 
@@ -184,7 +217,7 @@
       ctx.moveTo(xAt(-0.5, zNear), yAt(zNear)); ctx.lineTo(xAt(0.5, zNear), yAt(zNear));
       ctx.lineTo(xAt(0.5, g.Zfar), yAt(g.Zfar)); ctx.lineTo(xAt(-0.5, g.Zfar), yAt(g.Zfar)); ctx.closePath();
       const hg = ctx.createLinearGradient(0, g.topY, 0, g.sY);
-      hg.addColorStop(0, 'rgba(18,16,34,0.92)'); hg.addColorStop(1, 'rgba(30,28,52,0.96)');
+      hg.addColorStop(0, 'rgba(15,16,17,0.92)'); hg.addColorStop(1, 'rgba(27,28,30,0.96)');
       ctx.fillStyle = hg; ctx.fill();
       // lane tint stripes
       for (let i = 0; i < nL; i++) {
@@ -307,7 +340,7 @@
       // fade into distance
       const fadeH = H * 0.09;
       const fg = ctx.createLinearGradient(0, g.topY - 2, 0, g.topY + fadeH);
-      fg.addColorStop(0, 'rgba(10,8,22,1)'); fg.addColorStop(1, 'rgba(10,8,22,0)');
+      fg.addColorStop(0, 'rgba(9,9,10,1)'); fg.addColorStop(1, 'rgba(9,9,10,0)');
       ctx.fillStyle = fg;
       if (g.land) { // fade only the far end of the highway, not the whole width of the screen
         const zf = g.Zfar * 1.03, x0 = xAt(-0.55, zf), x1 = xAt(0.55, zf);
