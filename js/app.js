@@ -9,7 +9,7 @@
 
   // PC settings live under their own key; first run inherits sync/volume choices from the phone version if it ran here
   const RES = { '1080L': [1920, 1080], '720L': [1280, 720], '1080P': [1080, 1920], '720P': [720, 1280] };
-  const settings = Object.assign({ calibMs: 0, lookahead: 1.6, labels: true, doubleKick: true, measure: false, drumVol: 100, exFps: 60, metro: false, metroVol: 70, metroAccent: true, masterVol: 100 },
+  const settings = Object.assign({ calibMs: 0, lookahead: 1.6, labels: true, doubleKick: true, fiveLane: false, measure: false, drumVol: 100, exFps: 60, metro: false, metroVol: 70, metroAccent: true, masterVol: 100 },
     LS.get('settings', {}), { exRes: '1080L', hwScale: 0.8, focus: false, dimPanels: true, noteScale: 1.8, speak: false, speakLead: 1.0, speakVoice: '', speakVol: 100, speakRate: 1.1, followBand: true, libSort: 'added', audioBuffer: 'playback', outMain: '', outMainLabel: '', bkMode: 'off', bkPair: 4, bkDevice: '', bkDeviceLabel: '', bkVol: 100, bkOffset: 0 }, LS.get('pcSettings', {}));
   if (!RES[settings.exRes]) settings.exRes = '1080L';
   const saveSettings = () => LS.set('pcSettings', settings);
@@ -68,6 +68,9 @@
     const by = settings.libSort;
     if (by === 'added') return list.sort((a, b) => (b.added || 0) - (a.added || 0) || cmp(a.artist + a.title, b.artist + b.title));
     if (by === 'title') return list.sort((a, b) => cmp(noThe(a.title), noThe(b.title)) || cmp(a.artist, b.artist));
+    const byArtist = (a, b) => cmp(noThe(a.artist), noThe(b.artist)) || cmp(a.title, b.title);
+    if (by === 'diff') { const d = (s) => (s.diffDrums >= 0 ? s.diffDrums : 99); return list.sort((a, b) => d(a) - d(b) || byArtist(a, b)); } // easiest first, unrated last
+    if (by === 'stem') return list.sort((a, b) => (b.hasDrumStem ? 1 : 0) - (a.hasDrumStem ? 1 : 0) || byArtist(a, b)); // drum stem first, then full mix only
     return list.sort((a, b) => cmp(noThe(a.artist), noThe(b.artist)) || cmp(a.title, b.title));
   }
   function setSort(v) { settings.libSort = v; saveSettings(); songs = sortSongs(songs); renderSortUi(); renderList(); }
@@ -188,6 +191,7 @@
     else if (card && e.key === 'Enter') { e.preventDefault(); card.click(); }
     else if (card && e.key === ' ') { e.preventDefault(); const cb = card.querySelector('input[type=checkbox]'); if (cb) cb.click(); }
     else if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
+    else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleFullscreen(); }
   });
   function refocusLastSong() {
     const c = lastOpenedId && cards().find((x) => songs[+x.dataset.i] && songs[+x.dataset.i].id === lastOpenedId);
@@ -412,6 +416,7 @@
 
   async function openSong(song, opts) {
     opts = opts || {};
+    if (!opts.autoplay && !settings.focus) { settings.focus = true; saveSettings(); $('#player').classList.add('focus'); } // songs always open with panels hidden; H shows them
     show('player'); pushNav('player'); sizeCanvas(hw); loading(true, 'Loading chart…');
     engine.stop();
     try {
@@ -500,7 +505,7 @@
     if (!cur) return;
     renderer.setOptions(Object.assign({ noteScale: settings.noteScale, lookahead: settings.lookahead, labels: settings.labels, measureNumbers: settings.measure, hwScale: settings.hwScale,
       header: settings.focus, progress: settings.focus }, highwayLayout()));
-    renderer.setSong({ annotations: cur.annots, chart: cur.chart, diff: cur.diff, noDoubleKick: !settings.doubleKick, title: cur.song.title, artist: cur.song.artist, art: cur.art, duration: engine.duration, diffLabel: DIFF_LABEL[cur.diff] });
+    renderer.setSong({ annotations: cur.annots, chart: cur.chart, diff: cur.diff, noDoubleKick: !settings.doubleKick, fiveLane: settings.fiveLane === true, title: cur.song.title, artist: cur.song.artist, art: cur.art, duration: engine.duration, diffLabel: DIFF_LABEL[cur.diff] });
   }
   function startLoop() {
     cancelAnimationFrame(raf);
@@ -812,11 +817,19 @@
   $('#player').classList.toggle('focus', !!settings.focus);
   $('#focusBtn').addEventListener('click', () => setFocus(true));
   $('#unfocusBtn').addEventListener('click', () => setFocus(false));
+  $('#focusLibBtn').addEventListener('click', () => $('#backBtn').click());
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else document.documentElement.requestFullscreen().catch(() => toast('Full screen not available'));
   }
   $('#fsBtn').addEventListener('click', toggleFullscreen);
+  $('#focusFsBtn').addEventListener('click', toggleFullscreen);
+  $('#libFsBtn').addEventListener('click', (e) => { toggleFullscreen(); e.currentTarget.blur(); });
+  function syncFsButtons() {
+    const on = !!document.fullscreenElement;
+    for (const id of ['#libFsBtn', '#focusFsBtn']) { const b = $(id); b.textContent = on ? '⛶ Exit full screen' : '⛶ Full screen'; b.title = (on ? 'Exit full screen' : 'Full screen') + ' (F)'; }
+  }
+  document.addEventListener('fullscreenchange', syncFsButtons);
   // don't leave player buttons focused, or Space would press them again instead of play/pause
   $('#player').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) b.blur(); });
   function nudgeDrums(d) {
@@ -835,7 +848,8 @@
 
   document.addEventListener('keydown', (e) => {
     if (!$('#player').classList.contains('active') || anySheet()) return;
-    if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+    const t = e.target, typing = t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox');
+    if (typing) return; // Backspace etc. edit the text field as usual
     if (e.target.tagName === 'INPUT' && e.target.type === 'range' && /^Arrow|^Page|^Home$|^End$/.test(e.key)) e.target.blur();
     switch (e.code) {
       case 'Space': e.preventDefault(); togglePlay(); break;
@@ -853,6 +867,7 @@
       case 'BracketLeft': nudgeOffset(-5); break;
       case 'BracketRight': nudgeOffset(5); break;
       case 'Escape': if (ed) closeEditor(); else if (!document.fullscreenElement) $('#backBtn').click(); break;
+      case 'Backspace': if (e.repeat) break; e.preventDefault(); if (ed) closeEditor(); else $('#backBtn').click(); break; // song → library; works in full screen, where Esc only leaves full screen
       case 'Home': seekTo(-PREROLL); break;
       case 'KeyM': setMetro(!settings.metro); break;
       case 'KeyR': setSpeak(!settings.speak); break;
@@ -885,7 +900,7 @@
     $('#optMetro').checked = settings.metro; $('#metroVol').value = settings.metroVol; $('#metroVolOut').textContent = settings.metroVol + '%';
     $('#optMetroAccent').checked = settings.metroAccent;
     $('#masterVol').value = settings.masterVol; $('#masterVolOut').textContent = settings.masterVol + '%';
-    $('#optLabels').checked = settings.labels; $('#optDoubleKick').checked = settings.doubleKick; $('#optMeasure').checked = settings.measure;
+    $('#optLabels').checked = settings.labels; $('#optDoubleKick').checked = settings.doubleKick; $('#optFiveLane').checked = settings.fiveLane === true; $('#optMeasure').checked = settings.measure;
   }
   $('#settingsBtn').addEventListener('click', () => { updateSettingsUi(); updateWavUi(); $('#wavStatus').textContent = ''; $('#settingsSheet').classList.add('on'); showUi(); });
   $('#settingsClose').addEventListener('click', () => $('#settingsSheet').classList.remove('on'));
@@ -1132,6 +1147,7 @@
   document.querySelectorAll('[data-off]').forEach((b) => b.addEventListener('click', () => nudgeOffset(+b.dataset.off)));
   $('#optLabels').addEventListener('change', (e) => { settings.labels = e.target.checked; saveSettings(); applySong(); });
   $('#optDoubleKick').addEventListener('change', (e) => { settings.doubleKick = e.target.checked; saveSettings(); applySong(); });
+  $('#optFiveLane').addEventListener('change', (e) => { settings.fiveLane = e.target.checked; saveSettings(); applySong(); });
   $('#optMeasure').addEventListener('change', (e) => { settings.measure = e.target.checked; saveSettings(); applySong(); });
   $('#optMetro').addEventListener('change', (e) => setMetro(e.target.checked));
   $('#masterVol').addEventListener('input', (e) => {
@@ -1246,7 +1262,7 @@
     const [W, H] = RES[exOpts.res] || RES['1080L'];
     const d = chart.difficulties[diff] ? diff : DIFF_ORDER.find((x) => chart.difficulties[x]);
     return DHExport.exportVideo({
-      engine, chart, diff: d, noDoubleKick: !settings.doubleKick, drumVol: engine.hasDrumStem ? drumVol / 100 : 1,
+      engine, chart, diff: d, noDoubleKick: !settings.doubleKick, fiveLane: settings.fiveLane === true, drumVol: engine.hasDrumStem ? drumVol / 100 : 1,
       fps: exOpts.fps, width: W, height: H, lookahead: settings.lookahead, labels: settings.labels, measureNumbers: settings.measure,
       offsetSec: DHLib.chartOffsetSec(song, chart), preroll: PREROLL, rendererOpts: { hwScale: settings.hwScale },
       annotations: $('#exNotes').checked ? annots : [],

@@ -101,7 +101,7 @@
     const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
     const r = new G.DHRenderer.HighwayRenderer(canvas);
     r.setOptions(Object.assign({ lookahead: o.lookahead || 1.6, labels: o.labels !== false, header: true, progress: true, measureNumbers: !!o.measureNumbers }, o.rendererOpts || {}));
-    r.setSong({ annotations: o.annotations || [], chart: o.chart, diff: o.diff, noDoubleKick: o.noDoubleKick, title: o.meta.title, artist: o.meta.artist, art: o.meta.art, duration: o.engine.duration, diffLabel: o.meta.diffLabel });
+    r.setSong({ annotations: o.annotations || [], chart: o.chart, diff: o.diff, noDoubleKick: o.noDoubleKick, fiveLane: o.fiveLane, title: o.meta.title, artist: o.meta.artist, art: o.meta.art, duration: o.engine.duration, diffLabel: o.meta.diffLabel });
 
     const t0 = performance.now();
     const gop = fps * 2;
